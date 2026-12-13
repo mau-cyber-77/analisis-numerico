@@ -1,5 +1,7 @@
 import re
 
+import sympy as sp
+
 from temas.metodos_numericos import AnalisisNumerico
 from temas.clases_objetos import demostrar_clases_objetos
 from temas.herencia import demostrar_herencia
@@ -60,6 +62,25 @@ def leer_sistema():
         if len(vector) == dimension:
             return matriz, vector
         print(f"El vector b debe tener exactamente {dimension} valores.")
+
+
+def leer_funcion_edo():
+    entrada = input("Ingrese f(x,y) para la ecuacion y' = f(x,y): ").strip()
+    simbolo_x, simbolo_y = sp.symbols("x y")
+    try:
+        funcion = sp.sympify(
+            entrada.replace("^", "**"),
+            locals={"x": simbolo_x, "y": simbolo_y},
+        )
+    except (sp.SympifyError, SyntaxError, TypeError) as error:
+        raise ValueError("La funcion ingresada no es valida.") from error
+    if not isinstance(funcion, sp.Expr):
+        raise ValueError(
+            "Ingrese una expresion escalar, por ejemplo x + y; no una lista o tupla."
+        )
+    if funcion.free_symbols - {simbolo_x, simbolo_y}:
+        raise ValueError("La funcion solo puede depender de x e y.")
+    return sp.lambdify((simbolo_x, simbolo_y), funcion, "math"), funcion
 
 
 def mostrar_demostracion(solver):
@@ -136,7 +157,8 @@ def menu():
         print("11. Jacobi")
         print("12. Demostracion de clases, objetos y herencia")
         print("13. Ejecutar demostracion numerica completa")
-        print("14. Salir")
+        print("14. Runge-Kutta de 4to orden")
+        print("15. Salir")
 
         try:
             opcion = input("Seleccione una opcion: ").strip()
@@ -184,10 +206,31 @@ def menu():
             elif opcion == "13":
                 mostrar_demostracion(solver)
             elif opcion == "14":
+                funcion, expresion = leer_funcion_edo()
+                x0 = leer_float("Ingrese el valor inicial x0: ")
+                y0 = leer_float("Ingrese el valor inicial y0: ")
+                xf = leer_float("Ingrese el valor final xf: ")
+                h = leer_float("Ingrese el tamano de paso h: ")
+                resultado, filas = solver.runge_kutta_4(funcion, x0, y0, xf, h)
+                print(f"\nRunge-Kutta de 4to orden para y' = {expresion}")
+                print(
+                    "\nPaso          x_n          y_n"
+                    "             h          k1          k2          k3"
+                    "          k4      x sig.      y sig."
+                )
+                for fila in filas:
+                    paso, xn, yn, h_paso, k1, k2, k3, k4, x_sig, y_sig = fila
+                    print(
+                        f"{paso:4d}  {xn:11.6f}  {yn:11.6f}  {h_paso:11.6f}"
+                        f"  {k1:10.6f}  {k2:10.6f}  {k3:10.6f}  {k4:10.6f}"
+                        f"  {x_sig:10.6f}  {y_sig:10.6f}"
+                    )
+                print(f"\nAproximacion de y({xf}) = {resultado}")
+            elif opcion == "15":
                 print("Saliendo del programa.")
                 return
             else:
-                print("Opcion no valida. Seleccione un numero del 1 al 14.")
+                print("Opcion no valida. Seleccione un numero del 1 al 15.")
         except (EOFError, KeyboardInterrupt):
             print("\nEjecucion finalizada.")
             return

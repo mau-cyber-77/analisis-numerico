@@ -1,3 +1,6 @@
+import math
+
+
 class AnalisisNumerico:
     """Colección de métodos numéricos para interpolación, raíces y sistemas lineales."""
 
@@ -183,3 +186,37 @@ class AnalisisNumerico:
             x = x_nuevo
 
         return x, self.max_iter
+
+    def runge_kutta_4(self, f, x0, y0, xf, h):
+        """Aproxima una EDO y' = f(x, y) con Runge-Kutta clásico de orden 4."""
+        valores = (x0, y0, xf, h)
+        if not all(math.isfinite(valor) for valor in valores):
+            raise ValueError("Los valores deben ser números finitos.")
+        if h <= 0:
+            raise ValueError("El tamaño de paso h debe ser mayor que cero.")
+        if x0 == xf:
+            raise ValueError("El punto final debe ser distinto del punto inicial.")
+
+        direccion = 1 if xf > x0 else -1
+        pasos_estimados = abs(xf - x0) / h
+        max_pasos = 100000
+        if not math.isfinite(pasos_estimados) or pasos_estimados > max_pasos:
+            raise ValueError(f"El cálculo excede el máximo permitido de {max_pasos} pasos.")
+
+        numero_pasos = math.ceil(pasos_estimados)
+        filas = []
+        xn, yn = x0, y0
+        for paso in range(1, numero_pasos + 1):
+            h_paso = direccion * min(h, abs(xf - xn))
+            k1 = f(xn, yn)
+            k2 = f(xn + h_paso / 2, yn + h_paso * k1 / 2)
+            k3 = f(xn + h_paso / 2, yn + h_paso * k2 / 2)
+            k4 = f(xn + h_paso, yn + h_paso * k3)
+            y_siguiente = yn + h_paso * (k1 + 2 * k2 + 2 * k3 + k4) / 6
+            x_siguiente = xf if paso == numero_pasos else xn + h_paso
+            filas.append(
+                (paso, xn, yn, h_paso, k1, k2, k3, k4, x_siguiente, y_siguiente)
+            )
+            xn, yn = x_siguiente, y_siguiente
+
+        return yn, filas
